@@ -98,7 +98,8 @@ def upload():
         return jsonify({"error": "File type not allowed"}), 400
 
     # Prefix with a random id so uploads can never overwrite each other.
-    stored_name = f"{secrets.token_hex(4)}_{filename}"
+    # stored_name = f"{secrets.token_hex(4)}_{filename}"
+    stored_name = filename
     file.save(UPLOAD_DIR / stored_name)
     return jsonify({"success": True, "filename": stored_name})
 

@@ -36,7 +36,32 @@ By default the server listens on `0.0.0.0:5000`. Configure with environment vari
 | `HOST` | `0.0.0.0` | Bind host |
 | `PORT` | `5000` | Bind port |
 | `MAX_UPLOAD_MB` | `50` | Max upload size in MB |
-| `CORS_ORIGINS` | `*` | Allowed CORS origins for Socket.IO |
+| `AUTH_TOKEN` | *(required)* | Shared secret, min 8 chars. Server refuses to start without it |
+| `CORS_ORIGINS` | *(empty = same-origin only)* | Comma-separated browser origins allowed for Socket.IO |
+| `ALLOWED_EXTENSIONS` | *(empty = all)* | Comma-separated allowed upload extensions, e.g. `txt,png,pdf` |
+
+Generate a token:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+## Authentication
+
+`/upload`, `/download/...` and the Socket.IO connection all require the token.
+Only `GET /` (health check) is public.
+
+HTTP: send `Authorization: Bearer <token>` (or `X-API-Key: <token>`).
+
+```bash
+curl -H "Authorization: Bearer $AUTH_TOKEN" -F file=@a.txt https://your-server/upload
+curl -H "Authorization: Bearer $AUTH_TOKEN" -O https://your-server/download/<name>
+```
+
+Socket.IO (JavaScript): `io(url, { auth: { token } })`
+Socket.IO (Python): `sio.connect(url, headers={"Authorization": f"Bearer {token}"})`
+
+Always serve over HTTPS so the token can't be sniffed (Render does this for you).
 
 ## HTTP Endpoints
 
@@ -47,6 +72,7 @@ Health check. Returns `"hello"`.
 Uploads a file.
 
 - Form field: `file`
+- Requires token. Files are stored with a random prefix; use the returned `filename` to download
 - Response: `{"success": true, "filename": "<name>"}` on success, `{"error": "No file"}` (400) if missing
 - Returns `413` if the file exceeds `MAX_UPLOAD_MB`
 
